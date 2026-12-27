@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d3b34">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Conductor Sagging Calculator</title>
+<style>
+:root{color-scheme:light;--bg:#e9eeec;--card:#fff;--ink:#10231f;--mute:#4d615b;--line:#c3cfca;--deep:#0d3b34;--ok:#0b6b45;--okbg:#ddf1e6;--warn:#8a4b00;--warnbg:#ffedd0;--bad:#a9201c;--badbg:#fde3e0;--sight:#d4380d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1c7ed6;outline-offset:2px}
+header{background:var(--deep);color:#fff;padding:14px 20px}
+.bar{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.bar h1{font-size:1.3rem;font-weight:650;margin-right:auto}
+.bar button{background:transparent;color:#fff;border:1px solid #7fa69d;border-radius:6px;padding:8px 14px;min-height:42px}
+.bar button:hover{background:#1b5047}
+.bar button.main{background:#fff;color:var(--deep);border-color:#fff;font-weight:650}
+main{max-width:1240px;margin:auto;padding:18px 20px 60px}
+.method{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--deep);border-radius:7px;overflow:hidden}
+.seg label{padding:9px 16px;background:#fff;cursor:pointer}
+.seg input{position:absolute;opacity:0}
+.seg label:has(input:checked){background:var(--deep);color:#fff}
+.seg label:has(input:focus-visible){outline:3px solid #1c7ed6;outline-offset:-3px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:14px}
+.tabs button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:9px 12px;text-align:left;min-height:62px}
+.tabs button[aria-selected=true]{border-color:var(--deep);box-shadow:inset 0 0 0 2px var(--deep)}
+.tabs b{display:block}
+.st{font-size:.86rem;color:var(--mute)}
+.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card+.card,.cols+.card{margin-top:16px}
+.cols .card+.card{margin-top:0}
+.card h2{font-size:1.08rem;margin-bottom:12px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 0;border-top:1px solid #e4eae8}
+.f:first-of-type{border-top:0}
+.f>span:first-child small,.hint{display:block;color:var(--mute);font-size:.86rem}
+.in{display:flex;gap:6px;align-items:center}
+.in input{width:96px;text-align:right;height:44px;padding:0 9px;border:1.5px solid #82958f;border-radius:6px;background:#fff}
+.in.dms input{width:62px}
+.in i{font-style:normal;color:var(--mute);min-width:1.1em}
+input.err{border-color:var(--bad)!important;background:var(--badbg)!important}
+.msg{grid-column:1/-1;color:var(--bad);font-size:.9rem}
+.msg:empty{display:none}
+.pts{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px;align-items:center}
+.pts .h{color:var(--mute);font-size:.86rem}
+.big{font-size:clamp(2rem,5vw,3.1rem);font-weight:680;letter-spacing:-.01em;line-height:1.1;white-space:nowrap}
+.res{border-radius:8px;padding:14px 16px;background:#f0f4f2}
+.res.ok{background:var(--okbg)}.res.warn{background:var(--warnbg)}.res.bad{background:var(--badbg)}
+.res .state{font-weight:650;margin-top:5px}
+.res.ok .state{color:var(--ok)}.res.warn .state{color:var(--warn)}.res.bad .state{color:var(--bad)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:12px;margin:14px 0}
+.kv span{display:block;color:var(--mute);font-size:.86rem}.kv b{font-size:1.12rem}
+.range{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#efb1aa 25%,#93d0b0 25% 75%,#efb1aa 75%);margin:6px 0 4px}
+.range u{position:absolute;top:-4px;width:4px;height:20px;background:var(--ink);transform:translateX(-2px)}
+.rl{display:flex;justify-content:space-between;color:var(--mute);font-size:.82rem}
+svg{display:block;width:100%;height:auto;margin-top:10px}
+ul.iss{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.iss li{border-radius:7px;padding:10px 12px;font-size:.95rem}
+.iss li.bad{background:var(--badbg)}.iss li.warn{background:var(--warnbg)}
+.conf{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600;cursor:pointer}
+.conf input{width:24px;height:24px;flex:none;margin:0}
+.job{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.job label{display:block;font-size:.9rem;color:var(--mute)}
+.job input,.job textarea{display:block;width:100%;height:42px;color:var(--ink);font-size:1rem;margin-top:3px;padding:0 9px;border:1.5px solid #82958f;border-radius:6px;background:#fff}
+.job textarea{height:64px;padding:8px 9px}.job .wide{grid-column:1/-1}
+.scroll{overflow-x:auto}
+#rec{background:#fff;color:#000}
+#rec h2{font-size:1.25rem;text-align:center;margin:0 0 10px}
+#rec table{border-collapse:collapse;width:100%;min-width:680px;font-size:.88rem}
+#rec th,#rec td{border:1px solid #333;padding:5px 7px;text-align:center;vertical-align:top}
+#rec .l{text-align:left}#rec td.l{overflow-wrap:anywhere}
+#rec table+table{margin-top:8px}
+#rec .sig td{height:44px;text-align:left}
+.stamp{border:2px solid var(--bad);color:var(--bad);font-weight:700;padding:8px 12px;margin-bottom:10px}
+.stamp.fin{border-color:var(--ok);color:var(--ok)}
+.stamp div{font-weight:400;font-size:.9rem}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:8px;padding:11px 18px;max-width:90vw;z-index:9}
+#toast:empty{display:none}
+dialog{border:0;border-radius:10px;padding:22px;max-width:420px}dialog::backdrop{background:#0008}
+dialog div{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+dialog button{min-height:42px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:#fff}
+dialog button.go{background:var(--bad);color:#fff;border-color:var(--bad)}
+details{margin-top:16px}summary{cursor:pointer;font-weight:650}
+details li{margin:4px 0}
+button,label,input{touch-action:manipulation}
+.f{grid-template-columns:minmax(0,1fr) auto;padding:10px 0}
+.in input{height:54px;width:112px;font-size:1.2rem;border-width:3px}
+.in.dms input{width:74px}
+.in input.todo{border-color:#d97700;background:#fff8e6}
+.in input.done{border-color:#0b6b45;background:#fff}
+.in input.opt{border:2px dashed #82958f;background:#fff}
+.in input:focus{outline:4px solid #1c7ed6;outline-offset:1px}
+.pm{width:44px;height:54px;border:1px solid #82958f;border-radius:6px;background:#f0f4f2;font-size:1.15rem;padding:0}
+.name{display:flex;gap:10px;align-items:center}.name b{font-weight:620}
+.ch{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;background:#10231f}
+.ch.V{background:#1f4fc4}.ch.W{background:#0a7a3d}.ch.none{visibility:hidden}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.92rem;margin-bottom:6px}
+.key i{display:inline-block;width:22px;height:18px;border-radius:4px;border:3px solid;vertical-align:-3px;margin-right:6px}
+.next{background:#fff8e6;border:2px solid #d97700;border-radius:8px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;min-height:48px;font-weight:620}
+.next.wrong{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.next.done{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.tt{display:grid;grid-template-columns:minmax(84px,1fr) auto auto;gap:10px 12px;align-items:center}
+.tt .h{font-weight:620;text-align:center}
+.auto{font-size:1.2rem;font-weight:680;background:#e9eeec;border-radius:6px;padding:12px 10px;min-width:112px;text-align:right}
+.sk{overflow-x:auto}.sk svg{min-width:600px;margin:0}
+.sk text{font-size:19.5px;fill:#10231f}.sk .val{font-weight:680}
+.sk g.on .ln{stroke-width:6}.sk g.on text{text-decoration:underline}.sk g[data-f]{cursor:pointer}
+.cols{grid-template-areas:"i s" "i r";grid-template-rows:auto 1fr}#inputs{grid-area:i}#sketch{grid-area:s}#result{grid-area:r}
+@media(max-width:1000px){.cols{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"s" "i" "r";grid-template-rows:none}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.bar{gap:8px}.bar h1{font-size:1.1rem}.bar button{padding:8px 11px}.tabs{display:flex;overflow-x:auto;padding:3px}.tabs button{min-width:120px;flex:1}main{padding:14px 12px 50px}.card{padding:14px}}
+@media(max-width:520px){.f:has(.dms){grid-template-columns:minmax(0,1fr)}.in input{width:78px}.in.dms input{width:66px}.pm{width:34px}.tt{gap:10px 6px;grid-template-columns:minmax(52px,1fr) auto auto}.auto{min-width:78px;font-size:1rem}.in{gap:4px}}
+@media print{@page{size:A4;margin:11mm}body{background:#fff;font-size:12px}header,main>*:not(#reccard),#toast,.noprint{display:none!important}main{padding:0}#reccard{border:0;padding:0;margin:0}.scroll{overflow:visible}#rec table{min-width:0;font-size:10.5px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="bar"><h1>Conductor Sagging Calculator</h1>
+<button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bprint" class="main">Print record</button>
+<input type="file" id="file" accept=".json" hidden></div></header>
+<main>
+<div class="method"><span class="seg" role="radiogroup" aria-label="Sagging method"><label><input type="radio" name="m" value="2">Double span</label><label><input type="radio" name="m" value="1">Single span</label></span><span class="hint" id="mhint"></span></div>
+<p id="nosave" class="res warn" style="margin-bottom:14px" hidden>This browser isn't keeping your work. Use Save job before you close it.</p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="cols">
+<section class="card" id="sketch" aria-label="Sketch"></section>
+<section class="card" id="inputs"></section>
+<section class="card" id="result" aria-live="polite"></section>
+</div>
+<section class="card" id="cross" hidden></section>
+<section class="card"><h2>Job details</h2><div class="job" id="job"></div></section>
+<section class="card" id="reccard"><div class="scroll"><div id="rec"></div></div></section>
+<details class="card"><summary>What gets checked</summary><ul id="rules"></ul></details>
+</main>
+<div id="toast" role="status"></div>
+<dialog id="dlg"><p id="dq"></p><div><button id="dno">Cancel</button><button id="dyes" class="go">Clear and start new</button></div></dialog>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const PH=[["ohew","OHEW"],["opgw","OPGW"],["top","Top"],["mid","Middle"],["bot","Bottom"]];
+const ALPHA=23e-6; // per °C, aluminium: the highest expansion of the usual line conductors
+// key:[label, min, max, decimals, unit]
+const N={A:["Span A",10,2000,3,"m"],B:["Span B",10,2000,3,"m"],
+Vd:["Degrees",45,135,0,"°"],Vm:["Minutes",0,59,0,"′"],Vs:["Seconds",0,59.9,1,"″"],Wd:["Degrees",45,135,0,"°"],Wm:["Minutes",0,59,0,"′"],Ws:["Seconds",0,59.9,1,"″"],
+t1:["Temperature",-30,150,1,"°C"],s1:["Sag",.05,150,3,"m"],t2:["Temperature",-30,150,1,"°C"],s2:["Sag",.05,150,3,"m"],t:["Actual temperature",-30,150,1,"°C"],
+th:["Attachment height",1,250,3,"m"],ih:["Instrument height",.3,3,3,"m"],rs:["Ruling span",10,2000,2,"m"]};
+const JOB=[["job","Job number",1],["client","Client",1],["project","Project description",0],["from","Section from",1],["to","Section to",1],["ofrom","Span observed from",1],["oto","Span observed to",1],["at","Sagged at structure",0],["inst","Instrument ID",1],["weather","Weather",0],["by","Calculated by",1]];
+const need=()=>S.m=="2"?["A","B","Vd","Vm","Vs","Wd","Wm","Ws","t1","s1","t2","s2","t"]:["A","th","ih","Wd","Wm","Ws","t1","s1","t2","s2","t"];
+const GR=()=>S.m=="2"?[["A","First span (A)",["A"]],["B","Second span (B)",["B"]],["V","Angle V",["Vd","Vm","Vs"]],["W","Angle W",["Wd","Wm","Ws"]],["ih","Instrument height",["ih"]],["1","First temp",["t1","s1"]],["2","Second temp",["t2","s2"]],["t","Actual temp",["t"]]]
+ :[["A","Span (A)",["A"]],["th","Attachment height",["th"]],["ih","Instrument height",["ih"]],["W","Angle W",["Wd","Wm","Ws"]],["1","First temp",["t1","s1"]],["2","Second temp",["t2","s2"]],["t","Actual temp",["t"]]];
+const blankP=()=>({date:"",conf:""});
+const blank=()=>({v:1,m:"2",job:{},rs:"",remarks:"",crossConf:"",p:Object.fromEntries(PH.map(x=>[x[0],blankP()]))});
+let S,cur="top",retired=false;
+
+/* ---------- number handling ---------- */
+const num=v=>{v=String(v??"").trim().replace(",",".");return /^-?(\d+\.?\d*|\.\d+)$/.test(v)?+v:NaN};
+function partial(k,v){const[,lo,,dp]=N[k];return new RegExp("^"+(lo<0?"-?":"")+"\\d{0,4}"+(dp?"([.,]\\d{0,"+dp+"})?":"")+"$").test(v)}
+function fieldErr(k,v){const[l,lo,hi,,u]=N[k];if(v===undefined||v==="")return"";const n=num(v),dp=N[k][3];if(isNaN(n))return l+" isn't a valid number.";if(!partial(k,v))return n<lo||n>hi?`${l} must be between ${lo} and ${hi}.`:dp?`${l} can have up to ${dp} decimal${dp>1?"s":""}.`:l+" must be a whole number.";
+return n<lo||n>hi?`${l} must be between ${lo} and ${hi}${u.length>1||u=="m"?" "+u:u}.`:""}
+function clean(k,v){v=typeof v=="number"?String(v):v;return typeof v=="string"&&partial(k,v.trim())?v.trim():""}
+
+/* ---------- catenary ---------- */
+function bis(f,a,b){let fa=f(a)>0;for(let i=0;i<200;i++){const m=(a+b)/2;if((f(m)>0)===fa)a=m;else b=m}return(a+b)/2}
+function catenary(A,B,h1,h2,sag){ // instrument at 0,0; span from x=A to x=A+B; sag measured vertically at mid-span
+ const make=c=>{const k=c*Math.asinh((h2-h1)/(2*c*Math.sinh(B/2/c))),x1=k-B/2;
+ return{c,y:x=>h1+c*(Math.cosh((x-A+x1)/c)-Math.cosh(x1/c)),d:x=>Math.sinh((x-A+x1)/c)}};
+ const g=c=>(h1+h2)/2-make(c).y(A+B/2)-sag;return make(bis(g,B/20,B*B*100))}
+function tangent(A,B,C){const g=x=>C.y(x)-x*C.d(x),a=g(A),b=g(A+B);if(!(a>0&&b<0))return null;return bis(g,A,A+B)}
+function dms(deg){let s=Math.round(deg*36000)/10;const d=Math.floor(s/3600);s-=d*3600;const m=Math.floor(s/60);return[d,m,s-m*60]}
+const fmt=a=>`${a[0]}° ${String(a[1]).padStart(2,"0")}′ ${a[2].toFixed(1).padStart(4,"0")}″`;
+const inkeys=p=>S.m+"|"+need().map(k=>num(p[k])).join("|")+"|"+num(S.rs);
+
+function calc(id){const p=S.p[id],ks=need(),r={bad:[],warn:[],miss:0,v:{}};
+ if(ks.every(k=>!p[k])){r.state="empty";return r}
+ for(const k of ks){if(!p[k]){r.miss++;continue}const e=fieldErr(k,p[k]);if(e){r.bad.push(e);continue}r.v[k]=num(p[k])}
+ for(const k of["th","ih"]){const e=fieldErr(k,p[k]);if(e)r.bad.push(e)}
+ if(fieldErr("rs",S.rs))r.bad.push(fieldErr("rs",S.rs));
+ const v=r.v,L=S.m=="2"?v.B:v.A,has=(...k)=>k.every(x=>v[x]!==undefined);
+ if(has("t1","t2","s1","s2")){
+  if(v.t1===v.t2)r.bad.push("First temp and second temp are the same. Use two different temperatures from the table.");
+  else{const hot=v.t1>v.t2?[v.t1,v.s1,v.t2,v.s2]:[v.t2,v.s2,v.t1,v.s1];
+   if(hot[1]<=hot[3])r.bad.push(`Sag must grow as the conductor heats up, but it's ${hot[3]} m at ${hot[2]} °C and ${hot[1]} m at ${hot[0]} °C.`);
+   else{r.pts=hot;
+    if(has("t")){if(v.t>hot[0]||v.t<hot[2])r.bad.push(`${v.t} °C is outside your first and second temp (${hot[2]} to ${hot[0]} °C). Use the table temperatures on either side of it.`);
+     else r.sag=v.s1+(v.t-v.t1)*(v.s2-v.s1)/(v.t2-v.t1)}
+    if(L){const Lr=S.rs&&!fieldErr("rs",S.rs)?num(S.rs):L,most=Math.sqrt(hot[3]**2+.375*ALPHA*L*L*(L/Lr)**2*(hot[0]-hot[2]));
+     if(hot[1]>most*1.03)r.warn.push(`The sag points climb faster than heat alone explains. From ${hot[3]} m at ${hot[2]} °C, this span should reach at most about ${most.toFixed(2)} m at ${hot[0]} °C, not ${hot[1]} m. Check both points${S.rs?"":", or enter the ruling span if it's shorter than this span"}.`)}
+   }}}
+ if(L)for(const k of["s1","s2"])if(v[k]>L*.2)r.bad.push(`A sag of ${v[k]} m is too large for a ${L} m span.`);
+ const ang=x=>has(x+"d",x+"m",x+"s")?v[x+"d"]+v[x+"m"]/60+v[x+"s"]/3600:NaN,rad=Math.PI/180;
+ if(S.m=="1"&&has("th","ih")&&v.th-v.ih<.5)r.bad.push("The attachment height must be more than the instrument height. Measure both from the ground at tower 1.");
+ if(!r.miss&&!r.bad.length){
+  const two=S.m=="2",A=two?v.A:0,B=two?v.B:v.A;r.h1=two?v.A/Math.tan(ang("V")*rad):v.th-v.ih;r.h2=(A+B)/Math.tan(ang("W")*rad);
+  if(two&&r.h1<=0)r.bad.push("Angle V puts the first attachment at or below the theodolite. Check the angle.");
+  else if(Math.abs(r.h2-r.h1)>B*.6)r.bad.push("The angles give a height difference between towers that's too steep to be real. Check the angles and distances.");
+  else{const C=catenary(A,B,r.h1,r.h2,r.sag),x=tangent(A,B,C);r.C=C;r.A=A;r.B=B;
+   if(x===null)r.bad.push("A line of sight from the theodolite can't touch the conductor inside this span. Check the angles, or move the instrument.");
+   else{r.x=x;r.T=dms(90-Math.atan(C.d(x))/rad);r.U=(x-A)/B*100;
+    if(r.U<25||r.U>75)r.bad.push(`The sight line touches the conductor at ${r.U.toFixed(1)}% of the span. It must be between 25% and 75%, so don't use this angle.`)}}
+ }
+ r.confirmed=p.conf===inkeys(p);
+ r.state=r.bad.length?"bad":r.miss?"miss":r.warn.length&&!r.confirmed?"warn":"ok";return r}
+
+function crossCheck(R){const w=[],hit=new Set,ids=["top","mid","bot"].filter(i=>R[i].state!="empty"),nm=Object.fromEntries(PH);
+ for(const k of S.m=="2"?["A","B"]:["A"]){const g=ids.filter(i=>R[i].v[k]!==undefined);if(new Set(g.map(i=>R[i].v[k])).size>1){g.forEach(i=>hit.add(i));
+  w.push(`Span ${k} isn't the same on every phase: ${g.map(i=>nm[i]+" "+R[i].v[k]+" m").join(", ")}. That's only right if the theodolite was moved.`)}}
+ for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){const p=R[ids[a]].pts,q=R[ids[b]].pts;if(!p||!q)continue;
+  const lo=Math.max(p[2],q[2]),hi=Math.min(p[0],q[0]);if(lo>hi)continue;const at=(h,t)=>h[3]+(t-h[2])*(h[1]-h[3])/(h[0]-h[2]);
+  const t=[lo,hi].sort((x,y)=>Math.abs(at(p,y)-at(q,y))-Math.abs(at(p,x)-at(q,x)))[0],x=at(p,t),y=at(q,t);
+  if(Math.abs(x-y)/Math.max(x,y)>.05){hit.add(ids[a]).add(ids[b]);w.push(`${nm[ids[a]]} and ${nm[ids[b]]} sag points disagree: ${x.toFixed(2)} m and ${y.toFixed(2)} m at ${t} °C. Check they come from the same table.`)}}
+ const key=ids.map(i=>inkeys(S.p[i])).join("/");const ok=!w.length||S.crossConf===key;if(!ok)hit.forEach(i=>{if(R[i].state=="ok"){R[i].state="warn";R[i].cross=true}});return{w,key,ok}}
+
+function missing(R,X){const o=[];for(const[k,l,q]of JOB)if(q&&!(S.job[k]||"").trim())o.push(l);
+ const used=PH.filter(x=>R[x[0]].state!="empty");if(!used.length)o.push("At least one conductor");
+ for(const[i,l]of used){const s=R[i].state;if(s!="ok"&&!R[i].cross)o.push(`${l}: ${s=="miss"?"incomplete":s=="warn"?"warning not confirmed":"has errors"}`);const e=dateErr(S.p[i].date);if(e)o.push(l+": "+e);if(S.m=="2"&&!S.p[i].ih)o.push(l+": instrument height missing")}
+ if(!X.ok)o.push("Comparison between phases not confirmed");return o}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const dateErr=d=>!d?"date missing":d>today()?"date is in the future":d<"1990-01-01"?"date is too old":"";
+
+/* ---------- drawing ---------- */
+function sketch(r){const two=S.m=="2",p=S.p[cur],ok=k=>p[k]&&!fieldErr(k,p[k]);
+ // schematic, not to scale: x along the line, h above the theodolite
+ const ox=two?66:150,gy=392,th=26,X=x=>ox+x,Y=h=>gy-th-h,x1=two?380:0,x2=two?765:690,h0=250,h1=two?262:235,h2=two?335:310,sg=two?158:178;
+ const cond=(a,b,ha,hb,s)=>x=>{const u=(x-a)/(b-a);return ha+(hb-ha)*u-4*s*u*(1-u)},cb=cond(x1,x2,h1,h2,sg),B=x2-x1;
+ const path=(f,a,b)=>{let d="";for(let i=0;i<=40;i++){const x=a+(b-a)*i/40;d+=(i?"L":"M")+X(x).toFixed(1)+" "+Y(f(x)).toFixed(1)}return d};
+ let xt=x1+1,best=1e9;for(let x=x1+20;x<x2;x++){const m=cb(x)/x;if(m<best){best=m;xt=x}}const sT=best,sV=h1/(x1||1),sW=h2/x2;
+ const tower=(x,h,n,c)=>{const g=gy,y=Y(h),w=k=>5+17*k,L=[];for(let i=0;i<5;i++){const a=i/5,b=(i+1)/5,ya=y+(g-y)*a,yb=y+(g-y)*b;L.push(`M${X(x)-w(a)} ${ya}L${X(x)+w(b)} ${yb}M${X(x)+w(a)} ${ya}L${X(x)-w(b)} ${yb}`)}
+  return`<path d="M${X(x)-22} ${g}L${X(x)-5} ${y}H${X(x)+5}L${X(x)+22} ${g}${L.join("")}" fill="none" stroke="${c}" stroke-width="1.6"/><text x="${X(x)}" y="${y-34}" text-anchor="middle" class="val">${n}</text>`};
+ const att=(x,h,t)=>`<circle cx="${X(x)}" cy="${Y(h)}" r="5" fill="#10231f"/><text x="${X(x)}" y="${Y(h)-11}" text-anchor="middle">${t}</text>`;
+ const ang=(k,s,col,to,at,tx,name,val)=>{const a=Math.atan(s),hx=X(at),hy=Y(at*s),R=44,ex=hx+R*Math.cos(a),ey=hy-R*Math.sin(a),m=(Math.PI/2+a)/2,cx=hx+(R+15)*Math.cos(m),cy=hy-(R+15)*Math.sin(m),lx=X(tx),ly=Y(tx*s);
+  return`<g data-g="${k}" ${k=="T"?"":`data-f="${k}d"`}><path class="ln" d="M${X(0)} ${Y(0)}L${X(to)} ${Y(to*s)}" stroke="${col}" stroke-width="3" ${k=="T"?"":'stroke-dasharray="9 5"'}/><path d="M${hx} ${hy}V${hy-R-6}M${hx} ${hy-R}A${R} ${R} 0 0 1 ${ex} ${ey}" fill="none" stroke="${col}" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="13" fill="${col}"/><text x="${cx}" y="${cy+6}" text-anchor="middle" style="fill:#fff;font-weight:700">${k}</text><text class="val" style="fill:${col}" x="${lx}" y="${ly+21}" text-anchor="middle" transform="rotate(${-a*180/Math.PI} ${lx} ${ly})">${name} ${val}</text></g>`};
+ const val=a=>ok(a+"d")&&ok(a+"m")&&ok(a+"s")?`${p[a+"d"]}° ${p[a+"m"]}′ ${p[a+"s"]}″`:"?";
+ const dim=(k,a,b,y,t,col="#10231f")=>`<g data-g="${k}" ${N[k]?`data-f="${k}"`:""}><path class="ln" d="M${X(a)} ${y}H${X(b)}" stroke="${col}" stroke-width="2"/><path d="M${X(a)} ${y-7}V${y+7}M${X(b)} ${y-7}V${y+7}" stroke="${col}" stroke-width="2"/><text class="val" x="${(X(a)+X(b))/2}" y="${y+22}" text-anchor="middle" style="fill:${col}">${t}</text></g>`;
+ const len=k=>ok(k)?esc(p[k])+" m":"? m",res=r.T&&r.state!="bad",mx=(x1+x2)/2,my=(h1+h2)/2,red="#c92a0a",org="#a84300";
+ let o=`<svg viewBox="0 -34 930 540" role="img" aria-label="${two?"Double":"Single"} span sketch showing the theodolite, towers, angles and spans">`;
+ o+=`<path d="M10 ${gy}H920" stroke="#7a8f55" stroke-width="5"/>`;
+ if(two)o+=tower(0,h0,"","#9aaba5")+`<path d="${path(cond(0,x1,h0,h1,50),0,x1)}" fill="none" stroke="#10231f" stroke-width="3"/><circle cx="${X(0)}" cy="${Y(h0)}" r="5" fill="#10231f"/>`;
+ o+=tower(x1,h1,"Tower 1","#4d615b")+tower(x2,h2,"Tower 2","#4d615b");
+ o+=`<path d="M${X(x1)} ${Y(h1)}L${X(x2)} ${Y(h2)}" stroke="#4d615b" stroke-width="1.5" stroke-dasharray="5 5"/><path d="${path(cb,x1,x2)}" fill="none" stroke="#10231f" stroke-width="4"/>`;
+ o+=`<path d="M${X(mx)} ${Y(my)}V${Y(cb(mx))}" stroke="${org}" stroke-width="3"/><text class="val" x="${X(mx)}" y="${Y(my)-26}" text-anchor="middle" style="fill:${org}">Sag (S) ${r.sag?r.sag.toFixed(3)+" m":"?"}</text>`;
+ if(two)o+=ang("V",sV,"#1f4fc4",x1,70,205,"Angle V",val("V"));
+ o+=ang("W",sW,"#0a7a3d",x2,two?300:110,two?238:455,"Angle W",val("W"));
+ o+=ang("T",sT,red,x2,two?440:225,two?238:420,"Tangent T",res?`${r.T[0]}° ${r.T[1]}′ ${r.T[2].toFixed(1)}″`:"?");
+ o+=att(x1,h1,"First attachment")+att(x2,h2,two?"Second attachment":"Attachment").replace('text-anchor="middle"','text-anchor="middle"');
+ o+=`<path d="M${X(xt)} ${Y(cb(xt))}V${gy+22}" stroke="${red}" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${X(xt)}" cy="${Y(cb(xt))}" r="6" fill="${red}"/>`;
+ o+=dim("U",x1,xt,gy+18,`U ${res?r.U.toFixed(1)+"%":"?"}`,red);
+ if(two)o+=dim("A",0,x1,gy+74,"First span (A) "+len("A"))+dim("B",x1,x2,gy+74,"Second span (B) "+len("B"));else o+=dim("A",0,x2,gy+74,"Span (A) "+len("A"));
+ // theodolite on its tripod, with its own height mark
+ o+=`<g data-g="ih" data-f="ih"><path class="ln" d="M${X(0)} ${Y(0)}L${X(0)-13} ${gy}M${X(0)} ${Y(0)}L${X(0)+13} ${gy}M${X(0)} ${Y(0)}V${gy}" stroke="${red}" stroke-width="3"/><circle cx="${X(0)}" cy="${Y(0)}" r="9" fill="${red}"/>`
+  +(two?`<text x="4" y="${gy+23}">Theodolite</text><text x="4" y="${gy+45}">height ${len("ih")}</text>`:`<text x="4" y="${gy+23}">Theodolite</text><text x="4" y="${gy+45}">height ${len("ih")}</text>`)+`</g>`;
+ if(!two)o+=`<g data-g="th" data-f="th"><path class="ln" d="M${X(0)-40} ${Y(0)}V${Y(h1)}" stroke="#10231f" stroke-width="2"/><path d="M${X(0)-48} ${Y(0)}H${X(0)-12}M${X(0)-48} ${Y(h1)}H${X(0)-8}" stroke="#10231f" stroke-width="2"/><text class="val" x="${X(0)-50}" y="${Y(h1/2)}" text-anchor="end">Height (H)</text><text class="val" x="${X(0)-50}" y="${Y(h1/2)+21}" text-anchor="end">${ok("th")&&ok("ih")?(num(p.th)-num(p.ih)).toFixed(2)+" m":"?"}</text></g>`;
+ return o+"</svg>"}
+function drawSketch(r){const on=document.activeElement?.dataset?.k;$("#sketch").innerHTML=`<h2>${S.m=="2"?"Double":"Single"} span: what to measure</h2><div class="sk">${sketch(r)}</div><p class="hint">Not to scale. Tap an angle, span or the theodolite to go to its box.</p>`;
+ document.querySelectorAll("#sketch [data-f]").forEach(g=>g.onclick=()=>{const e=$(`#inputs [data-k="${g.dataset.f}"]`);if(e){e.focus();e.scrollIntoView({block:"center"})}});light(on)}
+function light(k){const g=k==null?null:/^[VW]/.test(k)?k[0]:k;document.querySelectorAll("#sketch [data-g]").forEach(e=>e.classList.toggle("on",e.dataset.g===g))}
+
+/* ---------- inputs ---------- */
+const OPT=k=>k=="rs"||(k=="th"&&S.m=="2");
+function box(k,obj){const l=k[0]=="V"?"Angle V ":k[0]=="W"?"Angle W ":k=="t1"||k=="s1"?"First ":k=="t2"||k=="s2"?"Second ":"";
+ return`<input data-k="${k}" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" value="${esc(obj[k])}" aria-label="${esc(l+N[k][0])}">${N[k][1]<0?`<button type="button" class="pm" data-pm="${k}" aria-label="Make ${esc(l+"temperature")} plus or minus">±</button>`:""}<i>${N[k][4]}</i>`}
+function row(c,l,h,ks){const p=S.p[cur];return`<div class="f"><span class="name"><span class="ch ${c||"none"}">${c}</span><span><b>${l}</b><small>${h}</small></span></span><span class="in ${ks.length>1?"dms":""}">${ks.map(k=>box(k,p)).join("")}</span><span class="msg" data-m="${ks.join(",")}"></span></div>`}
+function buildInputs(){const p=S.p[cur],two=S.m=="2",nm=PH.find(x=>x[0]==cur)[1];
+ const W=row("W",two?"Second point of attachment":"Point of attachment","Angle to the conductor on tower 2",["Wd","Wm","Ws"]),I=row("","Instrument height",two?"Ground to centre of theodolite. Needed for the record.":"Ground to centre of theodolite",["ih"]);
+ $("#inputs").innerHTML=`<h2>${nm}: fill in these boxes</h2><button type="button" class="next" id="next"></button><div class="key"><span><i style="border-color:#d97700;background:#fff8e6"></i>Must fill in</span><span><i style="border-color:#0b6b45"></i>Done</span><span><i style="border-color:#a9201c;background:#fde3e0"></i>Wrong</span></div>`
+ +(two?row("A","First span","Theodolite to tower 1",["A"])+row("B","Second span","Tower 1 to tower 2",["B"])+row("V","First point of attachment","Angle to the conductor on tower 1",["Vd","Vm","Vs"])+W+I
+ :row("A","Span","Tower 1 to tower 2",["A"])+row("","Attachment height","Ground to the conductor on tower 1",["th"])+I+`<div class="f"><span class="name"><span class="ch">H</span><span><b>Height difference</b><small>Attachment less instrument height</small></span></span><span class="auto" id="hh"></span></div>`+W)
+ +`<p class="hint" style="margin-bottom:20px">Read angles down from straight up, so 90° is level.</p>
+ <h2>Temperature and sag</h2><div class="tt"><span></span><span class="h">Temp</span><span class="h">Sag</span><b>First temp</b><span class="in">${box("t1",p)}</span><span class="in">${box("s1",p)}</span><b>Second temp</b><span class="in">${box("t2",p)}</span><span class="in">${box("s2",p)}</span><b>Actual temp</b><span class="in">${box("t",p)}</span><span class="auto" id="snow"></span><span class="msg" data-m="t1,s1,t2,s2,t"></span></div>
+ <p class="hint" style="margin-bottom:20px">First and second temp come from the sag table. Actual temp is the conductor now. Its sag is worked out for you.</p>
+ <h2>For the record</h2><div class="f"><span class="name"><b>Date sagged</b></span><span class="in"><input type="date" id="pd" style="width:176px" min="1990-01-01" max="${today()}" value="${esc(p.date)}"></span><span class="msg" id="pdm"></span></div>`+(two?row("","Tower height","Optional",["th"]).replace('class="ch none"','class="ch none" hidden'):"");
+ $("#inputs").querySelectorAll("[data-k]").forEach(e=>guard(e,p));
+ $("#inputs").querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{const e=$(`#inputs [data-k="${b.dataset.pm}"]`),v=e.value.trim();if(!v)return;e.value=v[0]=="-"?v.slice(1):"-"+v;e.dispatchEvent(new Event("input"));e.dataset.touched="1";marks()});
+ $("#next").onclick=()=>{const e=($('#inputs input.err')||$('#inputs input.todo'));if(e){e.focus();e.scrollIntoView({block:"center"})}};
+ $("#pd").oninput=e=>{p.date=e.target.value;update()}}
+let tt;function toast(m){$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>$("#toast").textContent="",3500)}
+function guard(e,obj){const k=e.dataset.k;let last=e.value;
+ e.addEventListener("input",()=>{const v=e.value.trim();
+  if(!/^[-\d.,]*$/.test(v)||v.length>10){const pos=Math.max(0,(e.selectionStart||0)-(e.value.length-last.length));e.value=last;try{e.setSelectionRange(pos,pos)}catch(_){}toast("Numbers only. That entry was refused.");return}
+  if(e.value!==v)e.value=v;last=v;obj[k]=v;e.dataset.touched="";update()});
+ e.addEventListener("blur",()=>{const n=num(last);if(!isNaN(n)&&!fieldErr(k,last))last=e.value=obj[k]=String(n);e.dataset.touched="1";marks()});
+ e.addEventListener("focus",()=>{light(k);setTimeout(()=>{if(document.activeElement===e)e.select()},0)});
+ e.addEventListener("keydown",x=>{if(x.key!=="Enter")return;x.preventDefault();const a=[...document.querySelectorAll("#inputs [data-k]")],n=a[a.indexOf(e)+1];n?n.focus():e.blur()});
+ e.dataset.touched="1"}
+
+/* ---------- render ---------- */
+const LAB={empty:["Not used",""],miss:["Incomplete",""],ok:["Ready","ok"],warn:["Needs checking","warn"],bad:["Fix errors","bad"]};
+function buildTabs(){$("#tabs").innerHTML=PH.map(([i,l])=>`<button role="tab" data-t="${i}"><b>${l}</b><span class="st"></span></button>`).join("");
+ document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{cur=b.dataset.t;buildInputs();update()})}
+function tabs(R){document.querySelectorAll("[data-t]").forEach(b=>{const i=b.dataset.t,q=b.querySelector(".st"),l=LAB[R[i].state];b.setAttribute("aria-selected",i==cur);q.textContent=l[0];q.className="st "+l[1]})}
+function marks(){const p=S.p[cur];document.querySelectorAll("[data-m]").forEach(m=>{const es=m.dataset.m.split(",").map(k=>{const e=$(`[data-k="${k}"]`),er=e.dataset.touched?fieldErr(k,p[k]):"";e.classList.toggle("err",!!er);const op=OPT(k);e.classList.toggle("opt",op&&!p[k]);e.classList.toggle("todo",!op&&!p[k]);e.classList.toggle("done",!!p[k]&&!fieldErr(k,p[k]));e.toggleAttribute("aria-required",!op);er?e.setAttribute("aria-invalid","true"):e.removeAttribute("aria-invalid");return er});m.textContent=[...new Set(es.filter(Boolean))].join(" ")});
+ const pd=$("#pd");pd.classList.toggle("todo",!p.date);pd.classList.toggle("err",!!p.date&&!!dateErr(p.date));pd.classList.toggle("done",!dateErr(p.date));
+ const g=GR(),wrong=g.find(x=>x[2].some(k=>fieldErr(k,p[k]))),todo=g.filter(x=>x[2].some(k=>!p[k])),n=$("#next");
+ n.className="next"+(wrong?" wrong":todo.length||dateErr(p.date)?"":" done");n.textContent=wrong?"Fix: "+wrong[1]:todo.length?`Next: ${todo[0][1]} (${todo.length} to go)`:dateErr(p.date)?"Next: Date sagged":"All boxes filled in"}
+const confBox=(id,on,t)=>`<label class="conf"><input type="checkbox" id="${id}" ${on?"checked":""}><span>${t}</span></label>`;
+function update(){const R=Object.fromEntries(PH.map(x=>[x[0],calc(x[0])])),r=R[cur],p=S.p[cur],X=crossCheck(R);
+ tabs(R);
+ marks();
+ const de=p.date?dateErr(p.date):"";$("#pdm").textContent=de?de[0].toUpperCase()+de.slice(1)+".":"";
+ $("#snow").textContent=r.sag?r.sag.toFixed(3)+" m":"– m";if($("#hh"))$("#hh").textContent=r.v.th!==undefined&&r.v.ih!==undefined?(r.v.th-r.v.ih).toFixed(2)+" m":"– m";drawSketch(r);
+ const show=r.T&&r.state!="bad",cls={ok:"ok",warn:"warn",bad:"bad"}[r.state]||"";
+ const st={ok:r.warn.length?"Ready. Warnings confirmed.":"Ready to use",warn:r.cross?"Don't use until you've checked the comparison between phases below":"Don't use until you've checked the warning below",bad:"No angle given until the errors are fixed",miss:"Still to enter: "+GR().filter(x=>x[2].some(k=>!p[k]&&need().includes(k))).map(x=>x[1]).join(", "),empty:"Enter measurements to get the angle"}[r.state];
+ $("#result").innerHTML=`<h2>Set the theodolite to</h2><div class="res ${cls}"><div class="big">${show?fmt(r.T):"– ° – ′ – ″"}</div><div class="state">${st}</div></div>`
+ +(r.bad.length?`<ul class="iss">${[...new Set(r.bad)].map(x=>`<li class="bad">${esc(x)}</li>`).join("")}</ul>`:"")
+ +(r.warn.length?`<ul class="iss">${r.warn.map(x=>`<li class="warn">${esc(x)}</li>`).join("")}</ul>${r.state!="bad"&&!r.miss?confBox("cf",r.confirmed,"I've checked these sag points against the table"):""}`:"")
+ +(r.T?`<div class="kv"><div><span>Sag at ${r.v.t} °C</span><b>${r.sag.toFixed(3)} m</b></div><div><span>Height of tower 1*</span><b>${r.h1.toFixed(2)} m</b></div><div><span>Height of tower 2*</span><b>${r.h2.toFixed(2)} m</b></div><div><span>Touches span at</span><b>${r.U.toFixed(1)}%</b></div></div><p class="hint" style="margin:-6px 0 12px">*Conductor attachment, measured up from the theodolite.</p><div class="range"><u style="left:${r.U}%"></u></div><div class="rl"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>${r.U>=25&&r.U<=75&&(r.U<30||r.U>70)?'<p class="hint">Close to the 25–75% limit. A small change in sag or setup could put it outside.</p>':""}`:"");
+ const cf=$("#cf");if(cf)cf.onchange=()=>{p.conf=cf.checked?inkeys(p):"";update();$("#cf")?.focus()};
+ $("#cross").hidden=!X.w.length;$("#cross").innerHTML=`<h2>Comparison between phases</h2><ul class="iss">${X.w.map(x=>`<li class="warn">${esc(x)}</li>`).join("")}</ul>${confBox("cx",X.ok,"I've checked these differences and they're correct")}`;
+ if(X.w.length)$("#cx").onchange=e=>{S.crossConf=e.target.checked?X.key:"";update();$("#cx")?.focus()};
+ record(R,X);if(!retired)try{localStorage.setItem("sagcalc1",JSON.stringify(S))}catch(_){$("#nosave").hidden=false}}
+
+function record(R,X){const m=missing(R,X),J=S.job,two=S.m=="2",ang=(p,a)=>p[a+"d"]?`${esc(p[a+"d"])}° ${esc(p[a+"m"]||"–")}′ ${esc(p[a+"s"]||"–")}″`:"";
+ const cell=(f)=>PH.map(([i])=>`<td>${R[i].state=="empty"?"":f(S.p[i],R[i])??""}</td>`).join("");
+ const good=r=>r.state=="ok",val=k=>p=>fieldErr(k,p[k])?"Invalid":esc(p[k]);let n=0;
+ const rw=(l,s,f)=>`<tr><td>${++n}</td><td class="l">${l}</td><td>${s}</td>${cell(f)}</tr>`;
+ const conf=[...PH.filter(([i])=>R[i].state=="ok"&&R[i].warn.length).map(([i,l])=>`${l}: sag point warning checked and accepted.`),...(X.w.length&&X.ok?["Differences between phases checked and accepted."]:[])];
+ $("#rec").innerHTML=`<h2>Final Conductor Sag</h2>`+(m.length?`<div class="stamp">DRAFT – not for sagging<div>Still needed: ${m.map(esc).join("; ")}.</div></div>`:`<div class="stamp fin">Complete – nothing outstanding</div>`)
+ +`<table><tr><th class="l">Job number</th><td class="l">${esc(J.job)}</td><th class="l">Client</th><td class="l">${esc(J.client)}</td></tr><tr><th class="l">Project</th><td class="l" colspan="3">${esc(J.project)}</td></tr><tr><th class="l">Section sagged</th><td class="l">${esc(J.from)} to ${esc(J.to)}</td><th class="l">Span observed</th><td class="l">${esc(J.ofrom)} to ${esc(J.oto)}</td></tr><tr><th class="l">Method</th><td class="l">${two?"Double":"Single"} span</td><th class="l">Sagged at structure</th><td class="l">${esc(J.at)}</td></tr><tr><th class="l">Instrument ID</th><td class="l">${esc(J.inst)}</td><th class="l">Weather</th><td class="l">${esc(J.weather)}</td></tr><tr><th class="l">Calculated by</th><td class="l">${esc(J.by)}</td><th class="l">Ruling span</th><td class="l">${S.rs&&!fieldErr("rs",S.rs)?esc(S.rs)+" m":""}</td></tr></table>
+ <table><tr><th colspan="3"></th>${PH.map(x=>`<th>${x[1]}</th>`).join("")}</tr>`
+ +rw("Date","",p=>esc(p.date))+rw(two?"Tower height (m)":"Attachment height, tower 1 (m)","",val("th"))+rw("Instrument height (m)","",val("ih"))
+ +(rw("Difference in height (m)",two?"":"H",p=>p.th&&p.ih&&!fieldErr("th",p.th)&&!fieldErr("ih",p.ih)?(num(p.th)-num(p.ih)).toFixed(2):""))
+ +rw("Actual conductor temperature (°C)","",val("t"))+rw("Sag (m)","S",(p,r)=>good(r)?r.sag.toFixed(3):"–")
+ +(two?rw("Span length 1 (m)","A",val("A"))+rw("Span length 2 (m)","B",val("B"))+rw("1st sheave angle","V",p=>ang(p,"V"))+rw("2nd sheave angle","W",p=>ang(p,"W")):rw("Span length (m)","A",val("A"))+rw("Sheave angle","W",p=>ang(p,"W")))
+ +rw("Tangent angle","T",(p,r)=>good(r)?`<b>${fmt(r.T)}</b>`:"–")+rw("Percent of span (%)","U",(p,r)=>good(r)?r.U.toFixed(1):"–")
+ +`</table><table><tr><td class="l"><b>Remarks:</b> ${esc(S.remarks)}${conf.length?"<br>"+conf.map(esc).join("<br>"):""}</td></tr></table>
+ <table class="sig"><tr><th>Contractor representative</th><th>Client representative</th></tr><tr><td>Name:</td><td>Name:</td></tr><tr><td>Signature:</td><td>Signature:</td></tr><tr><td>Date:</td><td>Date:</td></tr></table>`}
+
+function buildJob(){$("#job").innerHTML=JOB.map(([k,l,q])=>`<label>${l}${q?"":" (optional)"}<input data-j="${k}" maxlength="${k=="project"?120:50}" value="${esc(S.job[k])}"></label>`).join("")
+ +`<label>Ruling span in m (optional)<input data-k="rs" inputmode="decimal" autocomplete="off" value="${esc(S.rs)}"><span class="msg" id="rsm"></span></label><label class="wide">Remarks (optional)<textarea id="rem" maxlength="500">${esc(S.remarks)}</textarea></label>`;
+ document.querySelectorAll("[data-j]").forEach(e=>e.oninput=()=>{S.job[e.dataset.j]=e.value;update()});
+ $("#rem").oninput=e=>{S.remarks=e.target.value;update()};const r=$("#job [data-k=rs]");guard(r,S);
+ const f=()=>{const e=fieldErr("rs",S.rs);r.classList.toggle("err",!!e);$("#rsm").textContent=e};r.addEventListener("blur",f);f()}
+function all(){document.querySelectorAll("[name=m]").forEach(e=>{e.checked=e.value==S.m;e.onchange=()=>{S.m=e.value;all()}});
+ $("#mhint").textContent=S.m=="2"?"Theodolite is one span back. You sag the second span.":"Theodolite is at tower 1. You sag the span in front of it.";buildInputs();buildJob();update()}
+function load(o){ // every value from a file goes through the same rules as typing
+ if(!o||typeof o!="object"||o.v!==1||!o.p||typeof o.p!="object")throw 0;const s=blank(),t=(x,n)=>typeof x=="string"?x.slice(0,n):"";
+ s.m=o.m=="1"?"1":"2";for(const[k]of JOB)s.job[k]=t(o.job?.[k],120);s.remarks=t(o.remarks,500);s.rs=clean("rs",o.rs);s.crossConf=t(o.crossConf,2000);
+ for(const[i]of PH){const q=o.p[i]||{},p=s.p[i];for(const k in N)if(k!="rs"&&q[k]!==undefined)p[k]=clean(k,q[k]);if(q.H&&!p.th&&num(q.H)&&num(p.ih))p.th=clean("th",(num(q.H)+num(p.ih)).toFixed(2));p.date=/^\d{4}-\d\d-\d\d$/.test(q.date)?q.date:"";p.conf=t(q.conf,500)}return s}
+$("#bnew").onclick=()=>{$("#dq").textContent="This clears every measurement and job detail on screen. Save the job first if you need it.";$("#dlg").showModal()};
+$("#dno").onclick=()=>$("#dlg").close();$("#dyes").onclick=()=>{$("#dlg").close();S=blank();cur="top";all()};
+$("#bsave").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
+ a.download=`Sagging ${S.job.from||"job"} to ${S.job.to||""}`.trim().replace(/[^\w .-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("#bopen").onclick=()=>$("#file").click();
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{S=load(JSON.parse(await f.text()));all();toast("Job opened.")}catch(_){toast("That isn't a saved sagging job, so nothing was changed.")}};
+$("#bprint").onclick=()=>print();
+$("#rules").innerHTML=["Letters and symbols are refused, typed or pasted. A decimal comma or point both work.","Minutes and seconds must stay below 60, and every value has a sensible range. Anything outside it turns red and no angle is given.","The actual temp must lie between the first and second temp, and sag must grow with temperature.","The sight line must touch the conductor between 25% and 75% of the span.","Sag points that climb faster than thermal expansion allows need your confirmation. The check uses 23 × 10⁻⁶ per °C (aluminium) and ignores creep.","Different distances, or sag points more than 5% apart, on the three phases need your confirmation.","Changing a measurement removes its confirmation.","The record prints as a draft until everything is complete and confirmed."].map(x=>`<li>${x}</li>`).join("");
+try{S=load(JSON.parse(localStorage.getItem("sagcalc1")))}catch(_){S=blank()}
+buildTabs();all();
+// One tab at a time: the newest tab takes over, older ones close, or lock if the browser won't let them close
+addEventListener("storage",e=>{if(e.key!=="sagcalc1tab"||!e.newValue||retired)return;retired=true;window.close();
+ setTimeout(()=>{document.title="Closed – Sagging Calculator";document.body.innerHTML='<main><section class="card" style="margin-top:40px"><h2>The calculator is open somewhere else</h2><p>Your work has moved there. You can close this one, or carry on here.</p><button class="next" style="margin-top:16px;width:auto" onclick="location.reload()">Use it here</button></section></main>'},300)});
+try{localStorage.setItem("sagcalc1tab",Date.now()+"-"+Math.random())}catch(_){}
+
+/* ---------- installed app: works offline, updates only when asked ---------- */
+let askInstall=null;
+const appBtn=(id,t,go)=>{let b=document.getElementById(id);if(!b){b=document.createElement("button");b.id=id;b.className="main";document.querySelector(".bar").append(b)}b.textContent=t;b.onclick=go;return b};
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();askInstall=e;appBtn("binst","Install app",async()=>{askInstall.prompt();await askInstall.userChoice;document.getElementById("binst")?.remove()})});
+addEventListener("appinstalled",()=>{document.getElementById("binst")?.remove();toast("Installed. Open it from your home screen.")});
+if("serviceWorker"in navigator){const had=!!navigator.serviceWorker.controller;let going=false;
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!going){going=true;location.reload()}else if(!had)toast("Ready to use without internet.")});
+ navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const offer=()=>{if(r.waiting&&navigator.serviceWorker.controller)appBtn("bupd","Update app",()=>r.waiting.postMessage("update"))};offer();if(had)r.update().catch(()=>{});
+  r.addEventListener("updatefound",()=>{const w=r.installing;w&&w.addEventListener("statechange",()=>{if(w.state==="installed")offer()})});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)r.update().catch(()=>{})})}).catch(()=>toast("Offline use couldn't be set up. Check the connection and reload."))}
+navigator.storage?.persist?.().catch(()=>{});
+</script>
+</body>
+</html>
