@@ -1,6 +1,6 @@
 {
- "name": "Side Sagging Calculator",
- "short_name": "Side Sag",
+ "name": "Sub Station Sagging Calculator",
+ "short_name": "Sub Station Sagging",
  "description": "Works out theodolite angles for sagging conductors. Works offline.",
  "start_url": "./",
  "scope": "./",

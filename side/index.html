@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Side Sagging Calculator</title>
+<title>Sub Station Sagging Calculator</title>
 <style>
 :root{color-scheme:light;--bg:#e9eeec;--card:#fff;--ink:#10231f;--mute:#4d615b;--line:#c3cfca;--deep:#173a75;--ok:#0b6b45;--okbg:#ddf1e6;--warn:#8a4b00;--warnbg:#ffedd0;--bad:#a9201c;--badbg:#fde3e0;--sight:#d4380d}
 *{box-sizing:border-box}
@@ -144,7 +144,7 @@ dialog button.ok{background:var(--deep);color:#fff;border-color:var(--deep)}
 </style>
 </head>
 <body>
-<header><div class="bar"><h1>Side Sagging Calculator</h1>
+<header><div class="bar"><h1>Sub Station Sagging Calculator</h1>
 <button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bshare">Share</button><button id="bprint" class="main">Print records</button>
 <input type="file" id="file" accept=".json" hidden></div></header>
 <main>
@@ -352,7 +352,7 @@ function recZone(z){const{R,X}=evalZone(z),m=missing(z,R,X),J=S.job;let n=0;
  const cell=f=>PH.map(([i])=>`<td>${R[i].state=="empty"?"":f(z.p[i],R[i])??""}</td>`).join(""),val=k=>p=>fieldErr(k,p[k])?"Invalid":esc(p[k]),out=f=>(p,r)=>r.state=="ok"?f(r.g,r):"–";
  const rw=(l,f)=>`<tr><td>${++n}</td><td class="l">${l}</td>${cell(f)}</tr>`;
  const conf=[...PH.filter(([i])=>R[i].state=="ok"&&R[i].warn.length).map(([i,l])=>l+": warning checked and accepted."),...(X.w.length&&X.ok?["Differences between phases checked and accepted."]:[])];
- return`<section><h2>Side Sag Record: ${esc(z.name)}</h2>`+(m.length?`<div class="stamp">DRAFT – not for sagging<div>Still needed: ${m.map(esc).join("; ")}.</div></div>`:`<div class="stamp fin">Complete – nothing outstanding</div>`)
+ return`<section><h2>Sub Station Sagging Record: ${esc(z.name)}</h2>`+(m.length?`<div class="stamp">DRAFT – not for sagging<div>Still needed: ${m.map(esc).join("; ")}.</div></div>`:`<div class="stamp fin">Complete – nothing outstanding</div>`)
  +`<table><tr><th class="l">Project</th><td class="l">${esc(J.project)}</td><th class="l">Job number</th><td class="l">${esc(J.job)}</td></tr><tr><th class="l">Client</th><td class="l">${esc(J.client)}</td><th class="l">Instrument ID</th><td class="l">${esc(J.inst)}</td></tr><tr><th class="l">Calculated by</th><td class="l">${esc(J.by)}</td><th class="l">Weather</th><td class="l">${esc(J.weather)}</td></tr><tr><th class="l">Heights measured from</th><td class="l" colspan="3">${S.hm=="g"?"Ground at the theodolite":"Theodolite level"}</td></tr></table>
  <table><tr><th colspan="2"></th>${PH.map(x=>`<th>${x[1]}</th>`).join("")}</tr>`
  +rw("Date",p=>esc(p.date))+rw("Time",p=>esc(p.time))+rw("Where",p=>esc(p.where))+rw("Instrument height (m)",val("ih"))
@@ -374,22 +374,22 @@ function load(o){ // every value from a file goes through the same rules as typi
  s.zones=o.zones.slice(0,60).map((q,i)=>{const z=zone(t(q?.name,24)||"Zone "+(i+1));z.conf=t(q?.conf,2000);z.remarks=t(q?.remarks,500);
   for(const[c]of PH){const a=q?.p?.[c]||{},p=z.p[c];for(const k in N)if(a[k]!==undefined)p[k]=clean(k,a[k]);p.sm=a.sm=="2"?"2":"1";p.date=/^\d{4}-\d\d-\d\d$/.test(a.date)?a.date:"";p.time=/^\d\d:\d\d$/.test(a.time)?a.time:"";p.where=t(a.where,60);p.conf=t(a.conf,500)}return z});return s}
 $("#bnew").onclick=()=>dialog("This clears every zone and job detail on screen. Save the job first if you need it.","Clear and start new","go",()=>{$("#dlg").close();S=blank();cur="red";zi=0;all()});
-$("#bsave").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download=("Side sagging "+(S.job.project||"job")).replace(/[^\w .-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("#bsave").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download=("Sub station sagging "+(S.job.project||"job")).replace(/[^\w .-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("#bopen").onclick=()=>$("#file").click();
-$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{S=load(JSON.parse(await f.text()));zi=0;all();toast("Job opened.")}catch(_){toast("That isn't a saved side sagging job, so nothing was changed.")}};
+$("#file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{S=load(JSON.parse(await f.text()));zi=0;all();toast("Job opened.")}catch(_){toast("That isn't a saved sub station sagging job, so nothing was changed.")}};
 $("#bprint").onclick=()=>print();
 $("#rules").innerHTML=["Letters and symbols are refused, typed or pasted. A decimal comma or point both work.","Minutes and seconds must stay below 60, and every value has a sensible range. Anything outside it turns red and no angles are given.","The two distances and the angle must make the span you entered. A small difference needs your confirmation and a large one is blocked.","With two temps, the actual temp must lie between them and sag must grow with temperature. The heat check uses 23 × 10⁻⁶ per °C (aluminium).","Phases on the same span are compared. Different sag at the same temperature, less sag when hotter, or different spacing needs your confirmation.","Changing a measurement removes its confirmation.","A record prints as a draft until everything is complete and confirmed. Print records prints every zone that has measurements."].map(x=>`<li>${x}</li>`).join("");
 try{S=load(JSON.parse(localStorage.getItem("sidesag1")))}catch(_){S=starter()}
 buildTabs();all();
 function summary(){const J=S.job,L=[],add=(l,v)=>{if(v&&String(v).trim())L.push(l+": "+String(v).trim())},zs=S.zones.filter(zused);
- L.push("Side sagging, "+(J.project||"job"));add("Job number",J.job);add("Client",J.client);add("Instrument ID",J.inst);add("Weather",J.weather);add("Calculated by",J.by);
+ L.push("Sub station sagging, "+(J.project||"job"));add("Job number",J.job);add("Client",J.client);add("Instrument ID",J.inst);add("Weather",J.weather);add("Calculated by",J.by);
  L.push("Heights measured from: "+(S.hm=="g"?"ground at the theodolite":"theodolite level"));if(!zs.length)L.push("","No measurements yet.");
  for(const z of zs){const{R,X}=evalZone(z),m=missing(z,R,X);L.push("",z.name+": "+(m.length?"DRAFT, not for sagging. Still needed: "+m.join("; ")+".":"complete, nothing outstanding."));
   for(const[i,l]of PH){const r=R[i],p=z.p[i];if(r.state=="empty")continue;L.push(`  ${l}${p.date?" ("+p.date+(p.time?" "+p.time:"")+(p.where?", "+p.where:"")+")":""}: ${LAB[r.state][0]}`);
    if(r.g&&r.state!="bad"){const g=r.g,one=r.v.sp===0;L.push(...(r.state=="ok"?[]:["    Not ready to use until the warnings are checked in the app."]),"    Mid point angle from A: "+fmt(g.mid),"    "+(one?"Conductor":"Top conductor")+": "+fmt(g.vt),...(one?[]:["    Bottom conductor: "+fmt(g.vb)]),
     `    Sag ${r.sag.toFixed(3)} m at ${r.v.t} °C, distance to middle ${g.m.toFixed(3)} m`,`    Measured: A ${p.da} m at ${p.ha} m high, B ${p.db} m at ${p.hb} m high, angle ${p.gd}° ${p.gm}′ ${p.gs}″, span ${p.L} m, spacing ${p.sp} m${p.ih?", instrument "+p.ih+" m":""}`)}}
   if(z.remarks.trim())L.push("  Remarks: "+z.remarks.trim())}
- return["Side sag "+(J.project||"job")+(J.job?" ("+J.job+")":""),L.join("\n")]}
+ return["Sub station sagging "+(J.project||"job")+(J.job?" ("+J.job+")":""),L.join("\n")]}
 /* ---------- share: a link that carries the whole job, plus a readable summary ---------- */
 const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
@@ -406,7 +406,7 @@ async function openShared(){const h=location.hash.match(/^#s=([zj][\w-]+)$/);if(
 addEventListener("hashchange",openShared);openShared();
 // One tab at a time: the newest tab takes over, older ones close, or lock if the browser won't let them close
 addEventListener("storage",e=>{if(e.key!=="sidesag1tab"||!e.newValue||retired)return;retired=true;window.close();
- setTimeout(()=>{document.title="Closed – Side Sagging Calculator";document.body.innerHTML='<main><section class="card" style="margin-top:40px"><h2>The calculator is open somewhere else</h2><p>Your work has moved there. You can close this one, or carry on here.</p><button class="next" style="margin-top:16px;width:auto" onclick="location.reload()">Use it here</button></section></main>'},300)});
+ setTimeout(()=>{document.title="Closed – Sub Station Sagging Calculator";document.body.innerHTML='<main><section class="card" style="margin-top:40px"><h2>The calculator is open somewhere else</h2><p>Your work has moved there. You can close this one, or carry on here.</p><button class="next" style="margin-top:16px;width:auto" onclick="location.reload()">Use it here</button></section></main>'},300)});
 try{localStorage.setItem("sidesag1tab",Date.now()+"-"+Math.random())}catch(_){}
 
 /* ---------- installed app: works offline, updates only when asked ---------- */
