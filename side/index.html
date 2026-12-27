@@ -145,7 +145,7 @@ dialog button.ok{background:var(--deep);color:#fff;border-color:var(--deep)}
 </head>
 <body>
 <header><div class="bar"><h1>Side Sagging Calculator</h1>
-<button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bprint" class="main">Print records</button>
+<button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bshare">Share</button><button id="bprint" class="main">Print records</button>
 <input type="file" id="file" accept=".json" hidden></div></header>
 <main>
 <p id="nosave" class="res warn" style="margin-bottom:14px" hidden>This browser isn't keeping your work. Use Save job before you close it.</p>
@@ -301,7 +301,7 @@ function buildInputs(){const p=P(),nm=PH.find(x=>x[0]==cur)[1],gnd=S.hm=="g",fro
  if(src)$("#copy").onclick=()=>{const q=Z().p[src[0]];for(const k of["date","where","ih"])p[k]=q[k]||p[k]||"";buildInputs();update()};
  $("#next").onclick=()=>{const e=($('#inputs input.err')||$('#inputs input.todo'));if(e){e.focus();e.scrollIntoView({block:"center"})}};
  $("#pd").oninput=e=>{p.date=e.target.value;update()};$("#pt").oninput=e=>{p.time=e.target.value;update()};$("#pw").oninput=e=>{p.where=e.target.value;update()}}
-let tt;function toast(m){$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>$("#toast").textContent="",3500)}
+let tt;function toast(m){$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>{const t=$("#toast");if(t)t.textContent=""},3500)}
 function guard(e,obj){const k=e.dataset.k;let last=e.value;
  e.addEventListener("input",()=>{const v=e.value.trim();
   if(!/^[-\d.,]*$/.test(v)||v.length>10){const pos=Math.max(0,(e.selectionStart||0)-(e.value.length-last.length));e.value=last;try{e.setSelectionRange(pos,pos)}catch(_){}toast("Numbers only. That entry was refused.");return}
@@ -381,6 +381,29 @@ $("#bprint").onclick=()=>print();
 $("#rules").innerHTML=["Letters and symbols are refused, typed or pasted. A decimal comma or point both work.","Minutes and seconds must stay below 60, and every value has a sensible range. Anything outside it turns red and no angles are given.","The two distances and the angle must make the span you entered. A small difference needs your confirmation and a large one is blocked.","With two temps, the actual temp must lie between them and sag must grow with temperature. The heat check uses 23 × 10⁻⁶ per °C (aluminium).","Phases on the same span are compared. Different sag at the same temperature, less sag when hotter, or different spacing needs your confirmation.","Changing a measurement removes its confirmation.","A record prints as a draft until everything is complete and confirmed. Print records prints every zone that has measurements."].map(x=>`<li>${x}</li>`).join("");
 try{S=load(JSON.parse(localStorage.getItem("sidesag1")))}catch(_){S=starter()}
 buildTabs();all();
+function summary(){const J=S.job,L=[],add=(l,v)=>{if(v&&String(v).trim())L.push(l+": "+String(v).trim())},zs=S.zones.filter(zused);
+ L.push("Side sagging, "+(J.project||"job"));add("Job number",J.job);add("Client",J.client);add("Instrument ID",J.inst);add("Weather",J.weather);add("Calculated by",J.by);
+ L.push("Heights measured from: "+(S.hm=="g"?"ground at the theodolite":"theodolite level"));if(!zs.length)L.push("","No measurements yet.");
+ for(const z of zs){const{R,X}=evalZone(z),m=missing(z,R,X);L.push("",z.name+": "+(m.length?"DRAFT, not for sagging. Still needed: "+m.join("; ")+".":"complete, nothing outstanding."));
+  for(const[i,l]of PH){const r=R[i],p=z.p[i];if(r.state=="empty")continue;L.push(`  ${l}${p.date?" ("+p.date+(p.time?" "+p.time:"")+(p.where?", "+p.where:"")+")":""}: ${LAB[r.state][0]}`);
+   if(r.g&&r.state!="bad"){const g=r.g,one=r.v.sp===0;L.push(...(r.state=="ok"?[]:["    Not ready to use until the warnings are checked in the app."]),"    Mid point angle from A: "+fmt(g.mid),"    "+(one?"Conductor":"Top conductor")+": "+fmt(g.vt),...(one?[]:["    Bottom conductor: "+fmt(g.vb)]),
+    `    Sag ${r.sag.toFixed(3)} m at ${r.v.t} °C, distance to middle ${g.m.toFixed(3)} m`,`    Measured: A ${p.da} m at ${p.ha} m high, B ${p.db} m at ${p.hb} m high, angle ${p.gd}° ${p.gm}′ ${p.gs}″, span ${p.L} m, spacing ${p.sp} m${p.ih?", instrument "+p.ih+" m":""}`)}}
+  if(z.remarks.trim())L.push("  Remarks: "+z.remarks.trim())}
+ return["Side sag "+(J.project||"job")+(J.job?" ("+J.job+")":""),L.join("\n")]}
+/* ---------- share: a link that carries the whole job, plus a readable summary ---------- */
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const pipe=async(u,t)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
+async function pack(o){const u=new TextEncoder().encode(JSON.stringify(o));if(typeof CompressionStream=="function")try{return"z"+b64(await pipe(u,new CompressionStream("deflate-raw")))}catch(_){}return"j"+b64(u)}
+async function unpack(s){const u=unb64(s.slice(1));return JSON.parse(new TextDecoder().decode(s[0]=="z"?await pipe(u,new DecompressionStream("deflate-raw")):u))}
+$("#bshare").onclick=async()=>{const url=location.origin+location.pathname+"#s="+await pack(S),[subject,body]=summary(),text=body+"\n\nOpen the full calculation in the app:\n"+url;
+ if(navigator.share)try{await navigator.share({title:subject,text});return}catch(e){if(e.name=="AbortError")return}
+ location.href="mailto:?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(text)};
+async function openShared(){const h=location.hash.match(/^#s=([zj][\w-]+)$/);if(!h)return;history.replaceState(null,"",location.pathname+location.search);
+ let o;try{o=load(await unpack(h[1]))}catch(_){toast("That share link is damaged, so nothing was opened.");return}
+ const go=()=>{S=o;cur="red";zi=0;all();toast("Shared job opened.")};
+ if(!S.zones.some(zused)&&!Object.values(S.job).some(v=>v&&v.trim()))go();else dialog("Open the shared job? It replaces what's on screen. Save your own job first if you need it.","Open shared job","ok",()=>{$("#dlg").close();go()})}
+addEventListener("hashchange",openShared);openShared();
 // One tab at a time: the newest tab takes over, older ones close, or lock if the browser won't let them close
 addEventListener("storage",e=>{if(e.key!=="sidesag1tab"||!e.newValue||retired)return;retired=true;window.close();
  setTimeout(()=>{document.title="Closed – Side Sagging Calculator";document.body.innerHTML='<main><section class="card" style="margin-top:40px"><h2>The calculator is open somewhere else</h2><p>Your work has moved there. You can close this one, or carry on here.</p><button class="next" style="margin-top:16px;width:auto" onclick="location.reload()">Use it here</button></section></main>'},300)});

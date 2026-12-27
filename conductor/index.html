@@ -124,7 +124,7 @@ button,label,input{touch-action:manipulation}
 </head>
 <body>
 <header><div class="bar"><h1>Conductor Sagging Calculator</h1>
-<button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bprint" class="main">Print record</button>
+<button id="bnew">New job</button><button id="bopen">Open job</button><button id="bsave">Save job</button><button id="bshare">Share</button><button id="bprint" class="main">Print record</button>
 <input type="file" id="file" accept=".json" hidden></div></header>
 <main>
 <div class="method"><span class="seg" role="radiogroup" aria-label="Sagging method"><label><input type="radio" name="m" value="2">Double span</label><label><input type="radio" name="m" value="1">Single span</label></span><span class="hint" id="mhint"></span></div>
@@ -280,7 +280,7 @@ function buildInputs(){const p=S.p[cur],two=S.m=="2",nm=PH.find(x=>x[0]==cur)[1]
  $("#inputs").querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{const e=$(`#inputs [data-k="${b.dataset.pm}"]`),v=e.value.trim();if(!v)return;e.value=v[0]=="-"?v.slice(1):"-"+v;e.dispatchEvent(new Event("input"));e.dataset.touched="1";marks()});
  $("#next").onclick=()=>{const e=($('#inputs input.err')||$('#inputs input.todo'));if(e){e.focus();e.scrollIntoView({block:"center"})}};
  $("#pd").oninput=e=>{p.date=e.target.value;update()}}
-let tt;function toast(m){$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>$("#toast").textContent="",3500)}
+let tt;function toast(m){$("#toast").textContent=m;clearTimeout(tt);tt=setTimeout(()=>{const t=$("#toast");if(t)t.textContent=""},3500)}
 function guard(e,obj){const k=e.dataset.k;let last=e.value;
  e.addEventListener("input",()=>{const v=e.value.trim();
   if(!/^[-\d.,]*$/.test(v)||v.length>10){const pos=Math.max(0,(e.selectionStart||0)-(e.value.length-last.length));e.value=last;try{e.setSelectionRange(pos,pos)}catch(_){}toast("Numbers only. That entry was refused.");return}
@@ -343,8 +343,9 @@ function load(o){ // every value from a file goes through the same rules as typi
  if(!o||typeof o!="object"||o.v!==1||!o.p||typeof o.p!="object")throw 0;const s=blank(),t=(x,n)=>typeof x=="string"?x.slice(0,n):"";
  s.m=o.m=="1"?"1":"2";for(const[k]of JOB)s.job[k]=t(o.job?.[k],120);s.remarks=t(o.remarks,500);s.rs=clean("rs",o.rs);s.crossConf=t(o.crossConf,2000);
  for(const[i]of PH){const q=o.p[i]||{},p=s.p[i];for(const k in N)if(k!="rs"&&q[k]!==undefined)p[k]=clean(k,q[k]);if(q.H&&!p.th&&num(q.H)&&num(p.ih))p.th=clean("th",(num(q.H)+num(p.ih)).toFixed(2));p.date=/^\d{4}-\d\d-\d\d$/.test(q.date)?q.date:"";p.conf=t(q.conf,500)}return s}
-$("#bnew").onclick=()=>{$("#dq").textContent="This clears every measurement and job detail on screen. Save the job first if you need it.";$("#dlg").showModal()};
-$("#dno").onclick=()=>$("#dlg").close();$("#dyes").onclick=()=>{$("#dlg").close();S=blank();cur="top";all()};
+function ask(q,yes,go){$("#dq").textContent=q;$("#dyes").textContent=yes;$("#dyes").onclick=()=>{$("#dlg").close();go()};$("#dlg").showModal()}
+$("#bnew").onclick=()=>ask("This clears every measurement and job detail on screen. Save the job first if you need it.","Clear and start new",()=>{S=blank();cur="top";all()});
+$("#dno").onclick=()=>$("#dlg").close();
 $("#bsave").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));
  a.download=`Sagging ${S.job.from||"job"} to ${S.job.to||""}`.trim().replace(/[^\w .-]+/g,"-")+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 $("#bopen").onclick=()=>$("#file").click();
@@ -353,6 +354,31 @@ $("#bprint").onclick=()=>print();
 $("#rules").innerHTML=["Letters and symbols are refused, typed or pasted. A decimal comma or point both work.","Minutes and seconds must stay below 60, and every value has a sensible range. Anything outside it turns red and no angle is given.","The actual temp must lie between the first and second temp, and sag must grow with temperature.","The sight line must touch the conductor between 25% and 75% of the span.","Sag points that climb faster than thermal expansion allows need your confirmation. The check uses 23 × 10⁻⁶ per °C (aluminium) and ignores creep.","Different distances, or sag points more than 5% apart, on the three phases need your confirmation.","Changing a measurement removes its confirmation.","The record prints as a draft until everything is complete and confirmed."].map(x=>`<li>${x}</li>`).join("");
 try{S=load(JSON.parse(localStorage.getItem("sagcalc1")))}catch(_){S=blank()}
 buildTabs();all();
+function summary(){const R=Object.fromEntries(PH.map(x=>[x[0],calc(x[0])])),X=crossCheck(R),m=missing(R,X),J=S.job,two=S.m=="2",L=[],add=(l,v)=>{if(v&&String(v).trim())L.push(l+": "+String(v).trim())};
+ const ang=(p,a)=>`${p[a+"d"]}° ${p[a+"m"]}′ ${p[a+"s"]}″`,sec=`${J.from||"?"} to ${J.to||"?"}`;
+ L.push("Conductor sagging, "+sec);add("Job number",J.job);add("Client",J.client);add("Project",J.project);add("Span observed",J.ofrom||J.oto?`${J.ofrom||"?"} to ${J.oto||"?"}`:"");add("Sagged at structure",J.at);
+ L.push("Method: "+(two?"Double span":"Single span"));add("Ruling span",S.rs?S.rs+" m":"");add("Instrument ID",J.inst);add("Weather",J.weather);add("Calculated by",J.by);
+ L.push("",m.length?"DRAFT, not for sagging. Still needed: "+m.join("; ")+".":"Complete, nothing outstanding.");
+ for(const[i,l]of PH){const r=R[i],p=S.p[i];if(r.state=="empty")continue;L.push("",l+(p.date?" ("+p.date+")":"")+": "+LAB[r.state][0]);
+  if(r.T&&r.state!="bad")L.push(...(r.state=="ok"?[]:["  Not ready to use until the warnings are checked in the app."]),"  Tangent angle T: "+fmt(r.T),`  Sag at ${r.v.t} °C: ${r.sag.toFixed(3)} m`,`  Touches span at ${r.U.toFixed(1)}%`,
+   "  Measured: "+(two?`A ${p.A} m, B ${p.B} m, V ${ang(p,"V")}, W ${ang(p,"W")}`:`span ${p.A} m, height ${(num(p.th)-num(p.ih)).toFixed(2)} m, W ${ang(p,"W")}`)+(p.ih?`, instrument ${p.ih} m`:""),
+   `  Sag table: ${p.s1} m at ${p.t1} °C, ${p.s2} m at ${p.t2} °C`)}
+ if(S.remarks.trim())L.push("","Remarks: "+S.remarks.trim());
+ return["Conductor sag "+sec+(J.job?" ("+J.job+")":""),L.join("\n")]}
+/* ---------- share: a link that carries the whole job, plus a readable summary ---------- */
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
+const pipe=async(u,t)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
+async function pack(o){const u=new TextEncoder().encode(JSON.stringify(o));if(typeof CompressionStream=="function")try{return"z"+b64(await pipe(u,new CompressionStream("deflate-raw")))}catch(_){}return"j"+b64(u)}
+async function unpack(s){const u=unb64(s.slice(1));return JSON.parse(new TextDecoder().decode(s[0]=="z"?await pipe(u,new DecompressionStream("deflate-raw")):u))}
+$("#bshare").onclick=async()=>{const url=location.origin+location.pathname+"#s="+await pack(S),[subject,body]=summary(),text=body+"\n\nOpen the full calculation in the app:\n"+url;
+ if(navigator.share)try{await navigator.share({title:subject,text});return}catch(e){if(e.name=="AbortError")return}
+ location.href="mailto:?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(text)};
+async function openShared(){const h=location.hash.match(/^#s=([zj][\w-]+)$/);if(!h)return;history.replaceState(null,"",location.pathname+location.search);
+ let o;try{o=load(await unpack(h[1]))}catch(_){toast("That share link is damaged, so nothing was opened.");return}
+ const go=()=>{S=o;cur="top";all();toast("Shared job opened.")};
+ if(PH.every(([i])=>calc(i).state=="empty")&&!Object.values(S.job).some(v=>v&&v.trim()))go();else ask("Open the shared job? It replaces what's on screen. Save your own job first if you need it.","Open shared job",go)}
+addEventListener("hashchange",openShared);openShared();
 // One tab at a time: the newest tab takes over, older ones close, or lock if the browser won't let them close
 addEventListener("storage",e=>{if(e.key!=="sagcalc1tab"||!e.newValue||retired)return;retired=true;window.close();
  setTimeout(()=>{document.title="Closed – Sagging Calculator";document.body.innerHTML='<main><section class="card" style="margin-top:40px"><h2>The calculator is open somewhere else</h2><p>Your work has moved there. You can close this one, or carry on here.</p><button class="next" style="margin-top:16px;width:auto" onclick="location.reload()">Use it here</button></section></main>'},300)});
